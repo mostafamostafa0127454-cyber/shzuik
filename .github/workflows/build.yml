@@ -1,0 +1,103 @@
+name: YJ Converter Build & Release
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: 📥 Checkout Code
+        uses: actions/checkout@v4
+
+      - name: 🔧 Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: gradle
+
+      - name: 🐦 Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          cache: true
+
+      - name: 📚 Get Flutter Dependencies
+        run: flutter pub get
+
+      - name: 🔍 Run Flutter Analyze
+        run: flutter analyze
+
+      - name: 📱 Build APK
+        run: flutter build apk --release
+
+      - name: 📦 Build App Bundle
+        run: flutter build appbundle --release
+
+      - name: 📤 Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: yj-converter-release.apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
+
+      - name: 📦 Upload App Bundle Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: yj-converter-release.aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 30
+
+      - name: ✅ Build Success
+        run: |
+          echo "✅ البناء نجح بنجاح!"
+          echo "📱 APK: build/app/outputs/flutter-apk/app-release.apk"
+          echo "📦 AAB: build/app/outputs/bundle/release/app-release.aab"
+
+  create-release:
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/')
+
+    steps:
+      - name: 📥 Checkout Code
+        uses: actions/checkout@v4
+
+      - name: 📥 Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: yj-converter-release.apk
+
+      - name: 📥 Download App Bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: yj-converter-release.aab
+
+      - name: 🏷️ Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            app-release.apk
+            app-release.aab
+          body: |
+            # YJ Converter Release
+            
+            ## تحديث جديد
+            
+            ### الملفات المتضمنة:
+            - **app-release.apk** - ملف APK للتثبيت على الأجهزة
+            - **app-release.aab** - حزمة تطبيق Android لـ Google Play
+            
+            ### التحسينات:
+            - دعم كامل لـ FFmpeg
+            - تحويل MP4 إلى 3GP محسّن
+            - دعم الأجهزة القديمة
+          draft: false

@@ -1,0 +1,7 @@
+# This file tracks properties of this Flutter project.
+# Used by Flutter tooling to track customizations to Dart code, styles, and build configurations.
+version:
+  revision: "7326347e4e43530f39cd49099e0919f8849e9429"
+  channel: "stable"
+
+project_type: app
